@@ -1,5 +1,13 @@
 {
-  "company": "Starbucks Korea",
-  "updated_at": "2026-09-28T10:11:57.601383+09:00",
-  "records": 68
+  "company": {
+    "name": "Starbucks Corporation",
+    "ticker": "SBUX",
+    "cik": "0000829224"
+  },
+  "currency": "USD",
+  "form": "10-K",
+  "first_fiscal_year": 2010,
+  "last_fiscal_year": 2026,
+  "last_fiscal_year_end": "2026-09-27",
+  "records": 17
 }

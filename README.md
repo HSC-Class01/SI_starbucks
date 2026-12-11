@@ -1,30 +1,36 @@
-# OpenDART 재무분석 에이전트 + GitHub Pages Dashboard
+# Starbucks Corporation SEC 재무 대시보드
 
-## 하는 일
-- 2010년부터 사업보고서(11011), 반기보고서(11012), 1분기(11013), 3분기(11014)를 OpenDART API로 수집합니다.
-- 매출액, 영업이익, 당기순이익, 자산·부채·자본·유동자산·유동부채·현금 및 재무비율을 CSV로 저장합니다.
-- 매월 1일 01:00 KST에 GitHub Actions가 데이터를 갱신하고 GitHub Pages 대시보드를 배포합니다.
+[재무 대시보드 열기](https://hsc-class01.github.io/SI_starbucks/)
 
-## 먼저 해야 할 설정
-1. [OpenDART](https://opendart.fss.or.kr)에서 API 인증키를 발급받습니다.
-2. 대상 회사의 `corp_code`를 확인합니다. API 키로 `https://opendart.fss.or.kr/api/corpCode.xml?crtfc_key=YOUR_KEY`를 내려받아 압축파일 안의 `CORPCODE.xml`에서 회사명을 검색하세요. Starbucks Korea의 법인명/공시여부에 따라 코드가 다르거나 데이터가 없을 수 있습니다.
-3. `config/company.json`의 `corp_code` 값을 실제 8자리 코드로 교체합니다.
-4. GitHub 저장소 Settings → Secrets and variables → Actions → New repository secret에서 `DART_API_KEY`를 추가합니다. API 키를 소스코드, CSV, 커밋에 절대 넣지 마세요.
-5. 이 프로젝트의 **내용물**을 `https://github.com/HSC-Class01/SI--`에 업로드/푸시합니다. 이 ZIP에는 숨김파일이 없으므로, 자동 실행 파일은 최상위의 `github_workflow_monthly-dart-update.yml`로 포함되어 있습니다. 업로드 후 GitHub 웹에서 `.github/workflows/monthly-dart-update.yml` 경로로 새 파일을 만들고 그 파일의 내용을 복사해 넣으세요. 자동 갱신에는 이 워크플로가 필요합니다.
-6. GitHub Settings → Pages에서 Source를 **GitHub Actions**로 지정합니다. Actions 탭에서 `Monthly OpenDART update and GitHub Pages deploy`를 한 번 실행하면 배포 URL이 생성됩니다.
+SEC EDGAR의 Starbucks Corporation(SBUX, CIK 0000829224) 연결 재무제표를 바탕으로 FY2010–FY2026의 연간 실적을 제공합니다. 매출, 수익성, 현금흐름, 자산·부채·자본을 기간과 회계연도를 바꿔 비교할 수 있습니다.
 
-## 로컬 실행
+## 데이터와 출처
+
+- [financials.csv](financials.csv)는 연도별 금액과 파생지표, 공시 접수번호 및 원문 주소를 담고 있습니다. 금액의 단위는 USD입니다.
+- [financials.json](financials.json)에는 같은 데이터와 함께 사용한 SEC 공시 및 확인 가능한 개별 재무제표 링크가 있습니다. 일부 연도는 다음 해 10-K에 실린 전년 비교 수치입니다.
+- [SEC EDGAR 회사 공시](https://www.sec.gov/edgar/browse/?CIK=829224) · [FY2026 Form 10-K](https://www.sec.gov/Archives/edgar/data/829224/000082922426000162/sbux-20260927.htm)
+
+순이익은 스타벅스 귀속 기준입니다. 총자본은 비지배지분 포함 기준이며, 설비투자와 현금배당 지급액은 양수의 지출 규모입니다. 잉여현금흐름은 영업활동 현금흐름에서 유형자산 취득액을 뺀 값입니다. 유동비율은 유동자산을 유동부채로 나눈 백분율입니다. 재분류와 연결 범위 변경은 각 행의 공시를 참고할 수 있습니다.
+
+## 실행과 갱신
+
+대시보드를 로컬에서 열려면 저장소 루트에서 아래 명령을 실행한 후 `http://localhost:8000/`에 접속합니다.
+
 ```bash
-python -m venv .venv
-# macOS/Linux: source .venv/bin/activate  | Windows: .venv\\Scripts\\activate
-pip install -r requirements.txt
-# macOS/Linux
-export DART_API_KEY='발급받은_키'
-# Windows PowerShell: $env:DART_API_KEY='발급받은_키'
-python src/run.py
+python3 -m http.server 8000
 ```
 
-## 중요 제약
-- OpenDART API는 해당 법인이 공시한 재무제표만 반환합니다. Starbucks Korea가 특정 기간에 공시 대상이 아니거나 계정명이 다르면 빈 값이 저장됩니다.
-- 초기 수집은 API 호출량이 크므로, API 일일 한도와 데이터 제공 여부를 확인하세요.
-- 사용자가 언급한 '첨부파일의 주요 재무 수치'는 현재 이 패키지에 포함되어 있지 않아, 일반적인 핵심 계정과 비율을 기본값으로 구성했습니다. `config/metric_mapping.json`에서 계정명/지표를 추가할 수 있습니다.
+직접 수집은 SEC Company Facts API를 사용합니다. 요청의 User-Agent에 포함할 연락처를 `SEC_CONTACT_EMAIL` 환경변수로 설정한 후 실행합니다. 검증된 과거 행을 보존하고 확인 가능한 새 10-K 회계연도를 추가합니다. 이 저장소의 초기 데이터는 SEC 10-K 원문 재무제표에서 추출했습니다.
+
+```bash
+export SEC_CONTACT_EMAIL='your-email@example.com'
+python3 run.py
+```
+
+인터넷 요청 없이 저장된 자료에서 CSV와 파생지표를 다시 만들 수 있습니다.
+
+```bash
+python3 run.py --snapshot financials.json
+```
+
+GitHub Pages의 진입점은 저장소 루트의 `index.html`입니다. 브랜치에서 배포할 경우 게시 소스는 `main`의 `/(root)`입니다.

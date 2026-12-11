@@ -1,1 +1,118 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Starbucks Korea | DART Financial Dashboard</title><script src="https://cdn.jsdelivr.net/npm/chart.js"></script><style>body{margin:0;background:#071d3e;color:#edf5ff;font-family:system-ui,'Apple SD Gothic Neo',sans-serif}.wrap{max-width:1200px;margin:auto;padding:48px 24px}.eyebrow{color:#ff8a54;font-weight:800;font-size:12px;letter-spacing:.12em}h1{font-size:42px;margin:8px 0}p{color:#b9cce7}.grid{display:grid;grid-template-columns:2fr 1fr;gap:18px}.card{background:#103168;border:1px solid #28548e;border-radius:18px;padding:22px}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}.metric{background:#0d2855;border-radius:14px;padding:16px}.metric b{display:block;font-size:12px;color:#a8c5eb}.metric strong{font-size:22px;margin-top:8px;display:block}.note{font-size:12px;color:#9ab3d7}@media(max-width:760px){.grid{grid-template-columns:1fr}h1{font-size:32px}}</style></head><body><main class="wrap"><div class="eyebrow">OPEN DART · MONTHLY AUTO UPDATE</div><h1>Starbucks Korea<br>Financial Dashboard</h1><p id="meta">데이터를 불러오는 중입니다.</p><section class="grid"><article class="card"><canvas id="sales"></canvas></article><aside class="card"><h3>최신 사업보고서</h3><div class="metrics" id="metrics"></div><p class="note">출처: OpenDART 재무제표 단일회사 주요계정 API. 값 단위·공시 여부는 원문 사업보고서에서 재확인하세요.</p></aside></section></main><script>const f=x=>x==null?'—':new Intl.NumberFormat('ko-KR',{maximumFractionDigits:0}).format(x);fetch('data/financials.csv').then(r=>r.text()).then(t=>{let [h,...a]=t.trim().split(/\r?\n/),k=h.replace(/^\uFEFF/,'').split(','),d=a.map(x=>Object.fromEntries(x.split(',').map((v,i)=>[k[i],v===''?null:(isNaN(v)?v:Number(v))])));let ann=d.filter(x=>x.report_code==='11011'),last=ann.at(-1);document.getElementById('meta').textContent=`사업보고서·반기·분기 보고서 | ${d.length}건 수집`;let ms=[['매출액',last?.revenue],['영업이익',last?.operating_income],['당기순이익',last?.net_income],['부채비율',last?.debt_to_equity_pct==null?null:last.debt_to_equity_pct+'%']];document.getElementById('metrics').innerHTML=ms.map(x=>`<div class="metric"><b>${x[0]}</b><strong>${typeof x[1]==='number'?f(x[1]):x[1]??'—'}</strong></div>`).join('');new Chart(document.getElementById('sales'),{type:'line',data:{labels:ann.map(x=>x.year),datasets:[{label:'매출액',data:ann.map(x=>x.revenue),borderColor:'#ff6422',backgroundColor:'#ff6422',tension:.25},{label:'영업이익',data:ann.map(x=>x.operating_income),borderColor:'#86b8ff',backgroundColor:'#86b8ff',tension:.25}]},options:{plugins:{legend:{labels:{color:'#edf5ff'}}},scales:{x:{ticks:{color:'#b9cce7'}},y:{ticks:{color:'#b9cce7'}}}}})})</script></body></html>
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SEC Form 10-K에 근거한 Starbucks Corporation의 연간 연결재무제표와 재무 지표">
+  <title>Starbucks 재무 분석 | SEC 10-K</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./dashboard.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">본문으로 이동</a>
+  <header class="masthead">
+    <div class="container">
+      <div class="masthead-top">
+        <span class="identity">Starbucks Corporation <span>SBUX</span></span>
+        <nav aria-label="대시보드 메뉴">
+          <a href="#results">실적</a>
+          <a href="#cash-flow">현금흐름</a>
+          <a href="#position">재무상태</a>
+          <a href="#annual-data">연도별 수치</a>
+        </nav>
+      </div>
+      <h1>Starbucks 재무 분석</h1>
+      <p id="coverage">SEC 10-K 연결재무제표 · 미국 달러</p>
+    </div>
+  </header>
+
+  <main id="main" class="container">
+    <p id="load-status" role="status">재무 데이터를 불러오는 중입니다.</p>
+    <noscript><p>차트를 보려면 JavaScript를 켜거나 <a href="./financials.csv">연도별 수치 CSV</a>를 내려받으세요.</p></noscript>
+    <div id="dashboard" hidden>
+      <section class="overview" aria-labelledby="overview-title">
+        <div class="section-head">
+          <h2 id="overview-title"></h2>
+          <a id="latest-filing" href="https://www.sec.gov/edgar/browse/?CIK=829224">최신 SEC 10-K</a>
+        </div>
+        <dl id="metrics" class="metrics"></dl>
+      </section>
+
+      <section id="results" class="analysis" aria-labelledby="results-title">
+        <div class="section-head analysis-head">
+          <h2 id="results-title">연간 재무 추이</h2>
+          <div class="controls">
+            <label for="range">표시 기간
+              <select id="range">
+                <option value="7">최근 7년</option>
+                <option value="10">최근 10년</option>
+                <option value="all">전체</option>
+              </select>
+            </label>
+            <label for="year">비교 연도<select id="year"></select></label>
+          </div>
+        </div>
+        <div class="figure-grid">
+          <figure class="card" data-figure="revenue">
+            <div class="figure-head"><h3>매출 규모</h3><span>십억 달러</span></div>
+            <ul class="legend" aria-label="계열"></ul>
+            <canvas class="plot" role="img"></canvas>
+            <figcaption aria-live="polite"></figcaption>
+          </figure>
+          <figure class="card" data-figure="margin">
+            <div class="figure-head"><h3>영업이익률과 순이익률</h3><span>%</span></div>
+            <ul class="legend" aria-label="계열"></ul>
+            <canvas class="plot" role="img"></canvas>
+            <figcaption aria-live="polite"></figcaption>
+          </figure>
+          <figure id="cash-flow" class="card" data-figure="cashFlow">
+            <div class="figure-head"><h3>영업현금흐름과 설비투자</h3><span>십억 달러</span></div>
+            <ul class="legend" aria-label="계열"></ul>
+            <canvas class="plot" role="img"></canvas>
+            <figcaption aria-live="polite"></figcaption>
+          </figure>
+          <figure id="position" class="card" data-figure="position">
+            <div class="figure-head"><h3>자산·부채·자본</h3><span>십억 달러</span></div>
+            <ul class="legend" aria-label="계열"></ul>
+            <canvas class="plot" role="img"></canvas>
+            <figcaption aria-live="polite"></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="card findings" aria-labelledby="findings-title">
+        <h2 id="findings-title">최근 회계연도 변화</h2>
+        <ul id="findings"></ul>
+      </section>
+
+      <section id="annual-data" class="card table-card" aria-labelledby="table-title">
+        <div class="section-head">
+          <h2 id="table-title">연도별 수치와 공시</h2>
+          <a class="download" href="./financials.csv" download>전체 CSV 내려받기</a>
+        </div>
+        <div class="table-scroll" role="region" aria-label="연간 연결재무 통계표" tabindex="0">
+          <table>
+            <caption id="table-caption"></caption>
+            <thead><tr>
+              <th scope="col">회계연도</th><th scope="col">매출</th><th scope="col">매출 증가율</th>
+              <th scope="col">영업이익</th><th scope="col">영업이익률</th><th scope="col">순이익</th>
+              <th scope="col">영업현금</th><th scope="col">설비투자</th><th scope="col">FCF</th>
+              <th scope="col">총자본</th><th scope="col">공시</th>
+            </tr></thead>
+            <tbody id="annual-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="card sources" aria-labelledby="sources-title">
+      <div class="section-head"><h2 id="sources-title">자료 출처와 계산 기준</h2><a href="./financials.json" download>JSON 내려받기</a></div>
+      <ul>
+        <li>Starbucks Corporation의 회계연도별 10-K 연결 손익계산서, 재무상태표, 현금흐름표를 사용했습니다. 순이익은 스타벅스 귀속 기준이며, 총자본에는 비지배지분을 포함했습니다. <a href="https://www.sec.gov/edgar/browse/?CIK=829224">SEC EDGAR 기업 공시</a></li>
+        <li>잉여현금흐름(FCF)은 영업활동 현금흐름에서 유형자산 취득액을 뺀 값입니다. 설비투자와 배당 지급액은 지출 규모를 양수로 표시합니다. CSV와 JSON의 금액 단위는 달러입니다.</li>
+        <li>FY2018 영업현금흐름에는 네슬레와의 라이선스 계약 선급금이 포함됩니다. FY2026에는 중국 소매사업 지분 매각으로 연결 범위가 바뀌었고 처분이익 5억 3,630만 달러가 영업이익 아래에 반영됐습니다. <a href="https://www.sec.gov/Archives/edgar/data/829224/000082922418000052/sbux-9302018x10xk.htm">FY2018 10-K</a> · <a href="https://www.sec.gov/Archives/edgar/data/829224/000082922426000162/sbux-20260927.htm">FY2026 10-K</a></li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
