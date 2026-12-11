@@ -33,4 +33,4 @@ python3 run.py
 python3 run.py --snapshot financials.json
 ```
 
-GitHub Pages의 진입점은 저장소 루트의 `index.html`입니다. 브랜치에서 배포할 경우 게시 소스는 `main`의 `/(root)`입니다.
+GitHub Pages는 **GitHub Actions** 소스로 게시합니다. [Pages 워크플로](.github/workflows/pages.yml)가 `main`에 반영된 대시보드 파일과 CSV를 배포합니다.
